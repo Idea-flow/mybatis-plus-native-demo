@@ -1,10 +1,46 @@
 package com.ideaflow.servicelinklite.mybatisplusnativedemo.config;
 
+import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.MybatisXMLLanguageDriver;
+import com.baomidou.mybatisplus.core.conditions.AbstractLambdaWrapper;
+import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
+import com.baomidou.mybatisplus.core.conditions.SharedString;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.segments.AbstractISegmentList;
+import com.baomidou.mybatisplus.core.conditions.segments.GroupBySegmentList;
+import com.baomidou.mybatisplus.core.conditions.segments.HavingSegmentList;
+import com.baomidou.mybatisplus.core.conditions.segments.MergeSegments;
+import com.baomidou.mybatisplus.core.conditions.segments.NormalSegmentList;
+import com.baomidou.mybatisplus.core.conditions.segments.OrderBySegmentList;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.metadata.OrderItem;
+import com.baomidou.mybatisplus.core.metadata.TableFieldInfo;
+import com.baomidou.mybatisplus.core.metadata.TableInfo;
+import com.baomidou.mybatisplus.core.toolkit.LambdaUtils;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.core.toolkit.support.ColumnCache;
+import com.baomidou.mybatisplus.core.toolkit.support.IdeaProxyLambdaMeta;
+import com.baomidou.mybatisplus.core.toolkit.support.LambdaMeta;
+import com.baomidou.mybatisplus.core.toolkit.support.ReflectLambdaMeta;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.baomidou.mybatisplus.core.toolkit.support.SerializedLambda;
+import com.baomidou.mybatisplus.core.toolkit.support.ShadowLambdaMeta;
+import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.inner.InnerInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.pagination.DialectFactory;
+import com.baomidou.mybatisplus.extension.plugins.pagination.DialectModel;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.dialects.IDialect;
+import com.baomidou.mybatisplus.extension.plugins.pagination.dialects.MySqlDialect;
 import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.mapper.UserMapper;
-import org.apache.commons.logging.LogFactory;
 import org.apache.ibatis.annotations.DeleteProvider;
 import org.apache.ibatis.annotations.InsertProvider;
 import org.apache.ibatis.annotations.SelectProvider;
@@ -16,6 +52,10 @@ import org.apache.ibatis.cache.decorators.WeakCache;
 import org.apache.ibatis.cache.impl.PerpetualCache;
 import org.apache.ibatis.javassist.util.proxy.ProxyFactory;
 import org.apache.ibatis.javassist.util.proxy.RuntimeSupport;
+import org.apache.ibatis.executor.Executor;
+import org.apache.ibatis.executor.parameter.ParameterHandler;
+import org.apache.ibatis.executor.resultset.ResultSetHandler;
+import org.apache.ibatis.executor.statement.StatementHandler;
 import org.apache.ibatis.logging.Log;
 import org.apache.ibatis.logging.commons.JakartaCommonsLoggingImpl;
 import org.apache.ibatis.logging.jdk14.Jdk14LoggingImpl;
@@ -27,13 +67,14 @@ import org.apache.ibatis.reflection.TypeParameterResolver;
 import org.apache.ibatis.scripting.defaults.RawLanguageDriver;
 import org.apache.ibatis.scripting.xmltags.XMLLanguageDriver;
 import org.apache.ibatis.session.SqlSessionFactory;
+import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
+import org.springframework.aot.hint.TypeReference;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportRuntimeHints;
-import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.util.ReflectionUtils;
 
 import java.lang.annotation.Annotation;
@@ -101,6 +142,10 @@ public class MyBatisPlusNativeConfiguration {
                     Jdk14LoggingImpl.class,
                     StdOutImpl.class,
                     NoLoggingImpl.class,
+                    Executor.class,
+                    ParameterHandler.class,
+                    ResultSetHandler.class,
+                    StatementHandler.class,
                     SqlSessionFactory.class,
                     MybatisConfiguration.class,
                     PerpetualCache.class,
@@ -109,12 +154,56 @@ public class MyBatisPlusNativeConfiguration {
                     SoftCache.class,
                     WeakCache.class,
                     MybatisSqlSessionFactoryBean.class,
+                    Wrapper.class,
+                    AbstractWrapper.class,
+                    AbstractLambdaWrapper.class,
+                    QueryWrapper.class,
+                    LambdaQueryWrapper.class,
+                    UpdateWrapper.class,
+                    LambdaUpdateWrapper.class,
+                    Wrappers.class,
+                    SharedString.class,
+                    MergeSegments.class,
+                    AbstractISegmentList.class,
+                    NormalSegmentList.class,
+                    GroupBySegmentList.class,
+                    HavingSegmentList.class,
+                    OrderBySegmentList.class,
+                    TableInfo.class,
+                    TableFieldInfo.class,
+                    LambdaUtils.class,
+                    LambdaMeta.class,
+                    ReflectLambdaMeta.class,
+                    ShadowLambdaMeta.class,
+                    IdeaProxyLambdaMeta.class,
+                    SerializedLambda.class,
+                    ColumnCache.class,
+                    SFunction.class,
+                    IPage.class,
+                    Page.class,
+                    PageDTO.class,
+                    OrderItem.class,
+                    MybatisPlusInterceptor.class,
+                    InnerInterceptor.class,
+                    PaginationInnerInterceptor.class,
+                    DialectFactory.class,
+                    DialectModel.class,
+                    IDialect.class,
+                    MySqlDialect.class,
+                    DbType.class,
                     ArrayList.class,
                     HashMap.class,
                     TreeSet.class,
                     HashSet.class
             ).forEach(type -> hints.reflection().registerType(type, MemberCategory.values()));
 
+            hints.reflection().registerType(
+                    TypeReference.of("com.baomidou.mybatisplus.core.toolkit.Wrappers$EmptyWrapper"),
+                    MemberCategory.values()
+            );
+
+            registerMyBatisPluginProxyHints(hints);
+            registerLambdaSerializationHints(hints);
             registerMapperRuntimeHints(UserMapper.class, hints);
 
             Stream.of(
@@ -122,6 +211,34 @@ public class MyBatisPlusNativeConfiguration {
                     "org/apache/ibatis/builder/xml/.*.dtd",
                     "org/apache/ibatis/builder/xml/.*.xsd"
             ).forEach(hints.resources()::registerPattern);
+        }
+
+        /**
+         * 注册 MyBatis 插件链会创建的 JDK 动态代理提示，
+         * 避免 Native 模式下分页与 Wrapper 查询在创建代理时缺少代理元数据。
+         *
+         * @param hints 运行时提示对象
+         */
+        private void registerMyBatisPluginProxyHints(RuntimeHints hints) {
+            Stream.of(
+                    Executor.class,
+                    ParameterHandler.class,
+                    ResultSetHandler.class,
+                    StatementHandler.class,
+                    SFunction.class
+            ).forEach(hints.proxies()::registerJdkProxy);
+        }
+
+        /**
+         * 注册 Lambda 条件构造器依赖的序列化提示，
+         * 避免 Native 模式下方法引用在提取列名时因 SerializedLambda 不可反序列化而失败。
+         *
+         * @param hints 运行时提示对象
+         */
+        private void registerLambdaSerializationHints(RuntimeHints hints) {
+            hints.reflection().registerJavaSerialization(java.lang.invoke.SerializedLambda.class);
+            hints.reflection().registerJavaSerialization(SerializedLambda.class);
+            hints.reflection().registerType(java.lang.invoke.SerializedLambda.class, MemberCategory.values());
         }
 
         /**

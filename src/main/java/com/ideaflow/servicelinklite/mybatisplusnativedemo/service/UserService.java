@@ -1,7 +1,10 @@
 package com.ideaflow.servicelinklite.mybatisplusnativedemo.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserBatchAgeUpdateRequest;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserCreateRequest;
+import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserLambdaEmailUpdateRequest;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserUpdateRequest;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.entity.User;
 
@@ -34,6 +37,66 @@ public interface UserService extends IService<User> {
      * @return 用户列表
      */
     List<User> listUsers();
+
+    /**
+     * 使用 LambdaQueryWrapper 执行常用条件查询。
+     *
+     * @param nameKeyword 用户名关键字
+     * @param emailKeyword 邮箱关键字
+     * @param minAge 最小年龄
+     * @param maxAge 最大年龄
+     * @return 查询结果列表
+     */
+    List<User> listUsersByLambdaQuery(String nameKeyword, String emailKeyword, Integer minAge, Integer maxAge);
+
+    /**
+     * 使用 QueryWrapper 执行常用条件查询。
+     *
+     * @param nameKeyword 用户名关键字
+     * @param emailKeyword 邮箱关键字
+     * @param minAge 最小年龄
+     * @param maxAge 最大年龄
+     * @return 查询结果列表
+     */
+    List<User> listUsersByQueryWrapper(String nameKeyword, String emailKeyword, Integer minAge, Integer maxAge);
+
+    /**
+     * 使用 Wrappers.emptyWrapper 执行空条件查询。
+     *
+     * @return 查询结果列表
+     */
+    List<User> listUsersByEmptyWrapper();
+
+    /**
+     * 执行分页查询。
+     * 当前 Native 场景下优先保证分页能力可用，内部实现会选择最稳定的条件构造方式。
+     *
+     * @param current 当前页
+     * @param size 每页条数
+     * @param nameKeyword 用户名关键字
+     * @param emailKeyword 邮箱关键字
+     * @param minAge 最小年龄
+     * @param maxAge 最大年龄
+     * @return 分页结果
+     */
+    Page<User> pageUsersByLambdaQuery(long current, long size, String nameKeyword, String emailKeyword, Integer minAge, Integer maxAge);
+
+    /**
+     * 使用 LambdaUpdateWrapper 按主键更新邮箱。
+     *
+     * @param id 用户主键
+     * @param request 更新邮箱请求
+     * @return 是否更新成功
+     */
+    boolean updateUserEmailByLambda(Long id, UserLambdaEmailUpdateRequest request);
+
+    /**
+     * 使用 UpdateWrapper 按名称关键字批量更新年龄。
+     *
+     * @param request 批量更新年龄请求
+     * @return 更新成功的记录数
+     */
+    int updateUserAgeByQueryWrapper(UserBatchAgeUpdateRequest request);
 
     /**
      * 根据主键更新用户信息。

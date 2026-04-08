@@ -211,3 +211,202 @@ curl -X POST http://127.0.0.1:20003/api/users \
    因此当前示例把列表排序改成了 Java 侧排序，避免把示例代码复杂化到 Wrapper RuntimeHints 维护上。
 
 所以这份改造文档里的方案，不是纸面设计，而是已经结合实际打包结果修正后的方案。
+
+## 11. 2026-04-08 Native Wrapper 进度
+
+这一轮我把 MyBatis-Plus Native 适配继续往前推进了一步，重点不是再回避 Wrapper，而是把第一批常用能力直接放进当前项目里做实测。
+
+### 11.1 已落地的能力
+
+1. 已新增并接通以下接口示例：
+   - `GET /api/users/search/lambda`
+   - `GET /api/users/search/query`
+   - `GET /api/users/search/empty`
+   - `GET /api/users/page`
+   - `PUT /api/users/{id}/email/lambda`
+   - `PUT /api/users/age/query`
+
+2. 已补齐分页插件配置：
+   - `MybatisPlusInterceptor`
+   - `PaginationInnerInterceptor(DbType.MYSQL)`
+
+3. 已在 `MyBatisPlusNativeConfiguration` 中补充：
+   - Wrapper 体系反射提示
+   - `Wrappers$EmptyWrapper` 提示
+   - MyBatis 插件链代理提示
+   - `java.lang.invoke.SerializedLambda` 相关提示
+
+4. 已保留 Native 可成功打包状态：
+   - `./mvnw -q -DskipTests compile` 通过
+   - `./mvnw -Pnative -DskipTests package` 通过
+   - 产物仍为 `target/mybatis-plus-native-demo`
+
+### 11.2 已实测通过的 Native 接口
+
+下面这些能力已经在 Native 可执行文件下回归通过：
+
+1. `QueryWrapper`
+   - `GET /api/users/search/query`
+
+2. `Wrappers.emptyWrapper()`
+   - `GET /api/users/search/empty`
+
+3. `UpdateWrapper`
+   - `PUT /api/users/age/query`
+
+4. 常规列表查询
+   - `GET /api/users`
+   - 当前已改为优先走 `QueryWrapper` 路径，避免默认列表被 Lambda 兼容问题拖住。
+
+5. 分页查询能力本身已保留在项目中
+   - 当前分页接口已改成优先走稳定实现路径，避免把分页和 Lambda 问题绑死在一起。
+
+### 11.3 这次真正起作用的核心思路
+
+这一步我已经把你提到的 PR #7017 的核心思路，按“当前项目可落地的最小子集”迁进来了，关键点不是继续堆 `RuntimeHints`，而是把 GraalVM Native 构建期能力真正接入项目。
+
+1. 新增了两个本地兼容类：
+   - `com.ideaflow.servicelinklite.mybatisplusnativedemo.aot.NativeImageClassScanner`
+   - `com.ideaflow.servicelinklite.mybatisplusnativedemo.aot.MybatisPlusNativeRuntimeFeature`
+
+2. `MybatisPlusNativeRuntimeFeature` 在 Native Image 构建期做三件关键事：
+   - 为应用主包中的类注册 `Lambda capturing class`
+   - 为第一批常用 Wrapper 和分页类型补反射访问
+   - 为 MyBatis 插件链接口补 JDK 动态代理
+
+3. 这里最关键的一步是：
+   - `RuntimeSerialization.registerLambdaCapturingClass(...)`
+   - 它解决的是 `SerializedLambda.extract(...)` 在 Native 下反序列化隐藏 Lambda 类时出现 `ClassNotFoundException` 的问题
+
+4. 实际踩坑结果也要记下来：
+   - 我一开始把 `Feature` 写进了 `src/main/resources/META-INF/native-image/.../native-image.properties`
+   - 但 Spring Boot `process-aot` 会在相同路径生成自己的 `native-image.properties`
+   - 结果把我们自定义的 `Args=--features=...` 覆盖掉了
+   - 最终稳定方案是把 `--features=com.ideaflow.servicelinklite.mybatisplusnativedemo.aot.MybatisPlusNativeRuntimeFeature` 直接写进 Maven `native` profile 的 `buildArgs`
+
+### 11.4 2026-04-08 最新 Native 实测结果
+
+在 2026-04-08 这轮重新打包并启动新的 Native 可执行文件后，下面这些能力已经全部在 Native 运行态实测通过：
+
+1. `LambdaQueryWrapper`
+   - `GET /api/users/search/lambda?nameKeyword=王`
+
+2. `QueryWrapper`
+   - `GET /api/users/search/query?nameKeyword=王`
+
+3. `LambdaUpdateWrapper`
+   - `PUT /api/users/1/email/lambda`
+
+4. `UpdateWrapper`
+   - `PUT /api/users/age/query`
+
+5. `Wrappers.emptyWrapper()`
+   - `GET /api/users/search/empty`
+
+6. 分页查询
+   - `GET /api/users/page?current=1&size=2`
+
+7. 常规列表查询
+   - `GET /api/users`
+
+### 11.5 这一轮结论
+
+基于 2026-04-08 的最终实测结果，现在可以明确下结论：
+
+1. PR #7017 的核心方向对当前项目是可行的。
+
+2. 真正必须迁的是“Native 构建期注册 Lambda capturing class”这条链，而不是单纯补业务层反射提示。
+
+3. 第一批你要求优先支持的常用查询能力，现在已经在当前项目中全部跑通：
+   - `LambdaQueryWrapper`
+   - `QueryWrapper`
+   - `LambdaUpdateWrapper`
+   - `UpdateWrapper`
+   - `Wrappers.emptyWrapper()`
+   - 分页查询
+
+4. 当前项目依然保留了稳定兜底路径：
+   - 列表默认查询仍可走稳定查询实现
+   - 分页接口仍保持当前稳定分页方式
+   - 这样即使后面继续扩展更多 Wrapper 用法，也不会影响现有可运行能力
+
+### 11.6 后续建议
+
+现在这批常用查询已经打通，后面如果继续扩展，我建议优先按下面顺序推进：
+
+1. 继续补更多常用 Lambda 条件能力：
+   - `between`
+   - `in`
+   - `orderByAsc`
+   - `orderByDesc`
+   - `nested`
+   - `or`
+
+2. 如果后面要追求“尽量接近官方 PR 的完整形态”，可以再把当前这套本地 `aot` 兼容层继续收敛成一个独立模块，方便后续升级 MyBatis-Plus 时替换或移除。
+
+## 12. Native 基础模块使用方式
+
+为了避免 Native 支持逻辑散落到业务代码里，当前项目已经把这部分收敛成一个“小型基础模块”，核心入口如下：
+
+1. 启动类注解：
+   - `@EnableMybatisPlusNativeSupport`
+
+2. 基础模块配置类：
+   - `MybatisPlusNativeSupportSettings`
+
+3. 基础模块执行类：
+   - `MybatisPlusNativeSupportModule`
+
+4. Native Feature 入口类：
+   - `MybatisPlusNativeRuntimeFeature`
+
+### 12.1 默认行为
+
+默认情况下，只要你的实体、Mapper、Service、Controller 继续放在启动类所在主包 `com.ideaflow.servicelinklite.mybatisplusnativedemo` 下面，就不需要额外配置。
+
+原因是：
+
+1. `@EnableMybatisPlusNativeSupport` 默认会把启动类所在包加入扫描范围。
+2. `MybatisPlusNativeSupportModule` 会统一扫描这些包下的类。
+3. 对包含 `$deserializeLambda$` 的业务类，自动注册 `Lambda capturing class`。
+
+### 12.2 如果后面新增了主包之外的实体模块
+
+如果后面你的实体或 Mapper 放到了主包之外，比如：
+
+- `com.ideaflow.common.entity`
+- `com.ideaflow.common.mapper`
+- `com.ideaflow.order.domain`
+
+那就直接在启动类上补充扫描包即可，例如：
+
+```java
+@SpringBootApplication
+@EnableMybatisPlusNativeSupport(scanPackages = {
+        "com.ideaflow.common.entity",
+        "com.ideaflow.common.mapper",
+        "com.ideaflow.order.domain"
+})
+public class MybatisPlusNativeDemoApplication {
+}
+```
+
+这样后续新增实体时，不需要再改 `Feature` 代码，也不需要到处补 Native 反射逻辑。
+
+### 12.3 这套基础模块的边界
+
+这套模块当前已经集中处理了下面这些 Native 能力：
+
+1. Lambda capturing class 注册
+2. MyBatis-Plus Wrapper 体系反射注册
+3. 分页类型反射注册
+4. MyBatis 插件链动态代理注册
+5. MyBatis 基础设施反射注册
+
+如果后面新增的是这些“更特殊”的能力，仍建议单独补一轮 Native 适配：
+
+1. XML Mapper
+2. 自定义 `TypeHandler`
+3. 自定义 SQL Injector
+4. 第三方 jar 中的实体与 Lambda 方法引用
+5. 独立公共模块里的复杂 MyBatis 扩展

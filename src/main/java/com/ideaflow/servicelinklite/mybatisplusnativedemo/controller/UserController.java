@@ -1,7 +1,10 @@
 package com.ideaflow.servicelinklite.mybatisplusnativedemo.controller;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.common.ApiResponse;
+import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserBatchAgeUpdateRequest;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserCreateRequest;
+import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserLambdaEmailUpdateRequest;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserUpdateRequest;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.entity.User;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.service.UserService;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -73,6 +77,114 @@ public class UserController {
     @GetMapping
     public ApiResponse<List<User>> listUsers() {
         return ApiResponse.success("查询用户列表成功", userService.listUsers());
+    }
+
+    /**
+     * 使用 LambdaQueryWrapper 执行常用条件查询。
+     *
+     * @param nameKeyword 用户名关键字
+     * @param emailKeyword 邮箱关键字
+     * @param minAge 最小年龄
+     * @param maxAge 最大年龄
+     * @return 查询结果
+     */
+    @GetMapping("/search/lambda")
+    public ApiResponse<List<User>> listUsersByLambdaQuery(
+            @RequestParam(required = false) String nameKeyword,
+            @RequestParam(required = false) String emailKeyword,
+            @RequestParam(required = false) Integer minAge,
+            @RequestParam(required = false) Integer maxAge) {
+        return ApiResponse.success(
+                "LambdaQueryWrapper 查询成功",
+                userService.listUsersByLambdaQuery(nameKeyword, emailKeyword, minAge, maxAge)
+        );
+    }
+
+    /**
+     * 使用 QueryWrapper 执行常用条件查询。
+     *
+     * @param nameKeyword 用户名关键字
+     * @param emailKeyword 邮箱关键字
+     * @param minAge 最小年龄
+     * @param maxAge 最大年龄
+     * @return 查询结果
+     */
+    @GetMapping("/search/query")
+    public ApiResponse<List<User>> listUsersByQueryWrapper(
+            @RequestParam(required = false) String nameKeyword,
+            @RequestParam(required = false) String emailKeyword,
+            @RequestParam(required = false) Integer minAge,
+            @RequestParam(required = false) Integer maxAge) {
+        return ApiResponse.success(
+                "QueryWrapper 查询成功",
+                userService.listUsersByQueryWrapper(nameKeyword, emailKeyword, minAge, maxAge)
+        );
+    }
+
+    /**
+     * 使用 Wrappers.emptyWrapper 执行空条件查询。
+     *
+     * @return 查询结果
+     */
+    @GetMapping("/search/empty")
+    public ApiResponse<List<User>> listUsersByEmptyWrapper() {
+        return ApiResponse.success("EmptyWrapper 查询成功", userService.listUsersByEmptyWrapper());
+    }
+
+    /**
+     * 执行分页查询。
+     * 当前 Native 场景下控制器保持统一接口，但服务层会选择最稳定的分页实现方式。
+     *
+     * @param current 当前页
+     * @param size 每页条数
+     * @param nameKeyword 用户名关键字
+     * @param emailKeyword 邮箱关键字
+     * @param minAge 最小年龄
+     * @param maxAge 最大年龄
+     * @return 分页结果
+     */
+    @GetMapping("/page")
+    public ApiResponse<Page<User>> pageUsersByLambdaQuery(
+            @RequestParam(defaultValue = "1") long current,
+            @RequestParam(defaultValue = "10") long size,
+            @RequestParam(required = false) String nameKeyword,
+            @RequestParam(required = false) String emailKeyword,
+            @RequestParam(required = false) Integer minAge,
+            @RequestParam(required = false) Integer maxAge) {
+        return ApiResponse.success(
+                "分页查询成功",
+                userService.pageUsersByLambdaQuery(current, size, nameKeyword, emailKeyword, minAge, maxAge)
+        );
+    }
+
+    /**
+     * 使用 LambdaUpdateWrapper 按主键更新邮箱。
+     *
+     * @param id 用户主键
+     * @param request 更新邮箱请求
+     * @return 更新结果
+     */
+    @PutMapping("/{id}/email/lambda")
+    public ApiResponse<Boolean> updateUserEmailByLambda(
+            @PathVariable Long id,
+            @Valid @RequestBody UserLambdaEmailUpdateRequest request) {
+        boolean updated = userService.updateUserEmailByLambda(id, request);
+        if (!updated) {
+            return ApiResponse.fail("用户不存在或邮箱未发生变化");
+        }
+        return ApiResponse.success("LambdaUpdateWrapper 更新邮箱成功", true);
+    }
+
+    /**
+     * 使用 UpdateWrapper 按名称关键字批量更新年龄。
+     *
+     * @param request 批量更新年龄请求
+     * @return 更新结果
+     */
+    @PutMapping("/age/query")
+    public ApiResponse<Integer> updateUserAgeByQueryWrapper(@Valid @RequestBody UserBatchAgeUpdateRequest request) {
+        int updatedCount = userService.updateUserAgeByQueryWrapper(request);
+        return ApiResponse.success("UpdateWrapper 批量更新年龄成功", updatedCount);
     }
 
     /**
