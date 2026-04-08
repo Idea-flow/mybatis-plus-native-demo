@@ -39,12 +39,12 @@ public class DatabaseInitializationConfiguration {
     private List<String> getInitializationSqlList() {
         return List.of(
                 """
-                CREATE DATABASE IF NOT EXISTS mp_demo
+                CREATE DATABASE IF NOT EXISTS mybatis_plus_native_test
                     DEFAULT CHARACTER SET utf8mb4
                     DEFAULT COLLATE utf8mb4_unicode_ci
                 """,
                 """
-                CREATE TABLE IF NOT EXISTS mp_demo.sys_user (
+                CREATE TABLE IF NOT EXISTS mybatis_plus_native_test.sys_user (
                     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '用户主键',
                     name VARCHAR(50) NOT NULL COMMENT '用户名',
                     age INT NOT NULL COMMENT '年龄',
@@ -54,17 +54,17 @@ public class DatabaseInitializationConfiguration {
                 ) COMMENT='用户表示例'
                 """,
                 """
-                INSERT INTO mp_demo.sys_user (name, age, email)
+                INSERT INTO mybatis_plus_native_test.sys_user (name, age, email)
                 SELECT '张三', 24, 'zhangsan@example.com'
                 WHERE NOT EXISTS (
-                    SELECT 1 FROM mp_demo.sys_user WHERE email = 'zhangsan@example.com'
+                    SELECT 1 FROM mybatis_plus_native_test.sys_user WHERE email = 'zhangsan@example.com'
                 )
                 """,
                 """
-                INSERT INTO mp_demo.sys_user (name, age, email)
+                INSERT INTO mybatis_plus_native_test.sys_user (name, age, email)
                 SELECT '李四', 28, 'lisi@example.com'
                 WHERE NOT EXISTS (
-                    SELECT 1 FROM mp_demo.sys_user WHERE email = 'lisi@example.com'
+                    SELECT 1 FROM mybatis_plus_native_test.sys_user WHERE email = 'lisi@example.com'
                 )
                 """
         );
