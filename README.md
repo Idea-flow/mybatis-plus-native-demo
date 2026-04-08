@@ -39,7 +39,7 @@
    原因是 Spring Boot 4 AOT 为扫描器生成的 `MapperFactoryBean` 代码，在 Native 启动时会把 `Class<?>` 构造参数当成依赖注入处理，导致启动失败。当前项目规模很小，所以我改成了“显式注册 `UserMapper` Bean”的方式，这比继续修扫描器链路更稳定，也更容易维护。
 
 5. 保持现有数据库连接方式不变。
-   你当前配置的是 `jdbc:mysql://127.0.0.1:3306`，没有带库名，所以项目仍然会在启动时自动创建 `mp_demo` 数据库和 `sys_user` 表。
+   你当前配置的是 `jdbc:mysql://127.0.0.1:3306`，没有带库名，所以项目仍然会在启动时自动创建 `mybatis_plus_native_test` 数据库和 `sys_user` 表。
 
 6. 打包入口放到 Maven `native` profile 中。
    这样普通开发、调试仍然是熟悉的 JVM 流程；只有在需要 Native 打包时，才显式打开 `-Pnative`，不会影响日常开发体验。

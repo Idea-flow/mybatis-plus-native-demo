@@ -10,7 +10,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 这是用户实体类，用于映射数据库中的 mp_demo.sys_user 用户表。
+ * 这是用户实体类，用于映射数据库中的 mybatis_plus_native_test.sys_user 用户表。
  */
 @Data
 @TableName("mybatis_plus_native_test.sys_user")
