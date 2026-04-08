@@ -1,6 +1,5 @@
 package com.ideaflow.servicelinklite.mybatisplusnativedemo.service.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserCreateRequest;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserUpdateRequest;
@@ -9,6 +8,7 @@ import com.ideaflow.servicelinklite.mybatisplusnativedemo.mapper.UserMapper;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.service.UserService;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -45,13 +45,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     /**
-     * 查询全部用户，并按主键倒序返回结果。
+     * 查询全部用户，并在 Java 侧按主键倒序返回结果。
+     * 这里直接使用 BaseMapper 原始查询并传入 null，
+     * 避免 MyBatis-Plus 在 Native Image 模式下对 Wrapper / EmptyWrapper 做 OGNL 属性解析时出现兼容问题。
      *
      * @return 用户列表
      */
     @Override
     public List<User> listUsers() {
-        return list(Wrappers.<User>lambdaQuery().orderByDesc(User::getId));
+        List<User> users = baseMapper.selectList(null);
+        users.sort(Comparator.comparing(User::getId, Comparator.nullsLast(Long::compareTo)).reversed());
+        return users;
     }
 
     /**
