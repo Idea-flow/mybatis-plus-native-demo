@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: mybatis-plus-native-demo
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+
+server:
+  port: 20003
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
