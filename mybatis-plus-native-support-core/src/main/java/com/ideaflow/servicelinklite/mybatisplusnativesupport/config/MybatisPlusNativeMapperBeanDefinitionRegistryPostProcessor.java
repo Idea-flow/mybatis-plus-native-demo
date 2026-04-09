@@ -11,8 +11,9 @@ import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.support.AbstractBeanDefinition;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
-import org.springframework.beans.factory.support.GenericBeanDefinition;
+import org.springframework.beans.factory.support.RootBeanDefinition;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackages;
+import org.springframework.core.ResolvableType;
 import org.springframework.core.PriorityOrdered;
 import org.springframework.util.ClassUtils;
 
@@ -147,11 +148,13 @@ public class MybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor
             return;
         }
 
-        GenericBeanDefinition beanDefinition = new GenericBeanDefinition();
+        RootBeanDefinition beanDefinition = new RootBeanDefinition();
         beanDefinition.setBeanClass(MybatisPlusNativeMapperFactoryBean.class);
+        beanDefinition.setTargetType(ResolvableType.forClass(mapperInterface));
         beanDefinition.getPropertyValues().add("mapperInterface", mapperInterface);
         beanDefinition.setAutowireMode(AbstractBeanDefinition.AUTOWIRE_BY_TYPE);
         beanDefinition.setAttribute(FactoryBean.OBJECT_TYPE_ATTRIBUTE, mapperInterface);
+        beanDefinition.setLazyInit(true);
         registry.registerBeanDefinition(beanName, beanDefinition);
     }
 
