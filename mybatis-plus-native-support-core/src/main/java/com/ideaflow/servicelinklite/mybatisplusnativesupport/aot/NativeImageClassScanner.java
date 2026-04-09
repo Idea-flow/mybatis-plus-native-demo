@@ -1,4 +1,4 @@
-package com.ideaflow.servicelinklite.mybatisplusnativedemo.aot;
+package com.ideaflow.servicelinklite.mybatisplusnativesupport.aot;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 

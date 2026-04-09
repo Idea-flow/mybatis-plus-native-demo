@@ -1,4 +1,4 @@
-package com.ideaflow.servicelinklite.mybatisplusnativedemo.aot;
+package com.ideaflow.servicelinklite.mybatisplusnativesupport.aot;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.MybatisXMLLanguageDriver;
@@ -88,6 +88,7 @@ public class MybatisPlusNativeSupportModule {
      */
     public void registerAll() {
         registerLambdaSupport();
+        registerMapperSupport();
         registerWrapperSupport();
         registerMyBatisInfrastructure();
     }
@@ -108,6 +109,18 @@ public class MybatisPlusNativeSupportModule {
                     RuntimeSerialization.registerLambdaCapturingClass(applicationClass);
                 }
             }
+        }
+    }
+
+    /**
+     * 注册 Mapper 接口的反射与代理支持。
+     * 该方法会自动扫描业务项目中的 `BaseMapper` 子接口，
+     * 让可复用模块迁移到其他项目时无需继续维护手工 Mapper 列表。
+     */
+    public void registerMapperSupport() {
+        for (Class<?> mapperInterface : settings.resolveMapperInterfaces(scanner)) {
+            registerReflection(mapperInterface);
+            registerProxy(mapperInterface);
         }
     }
 
@@ -140,6 +153,7 @@ public class MybatisPlusNativeSupportModule {
                 PaginationInnerInterceptor.class
         ).forEach(this::registerReflection);
 
+        registerReflection(scanner.loadClass("com.baomidou.mybatisplus.core.toolkit.LambdaUtils"));
         registerReflection(scanner.loadClass("com.baomidou.mybatisplus.core.toolkit.Wrappers$EmptyWrapper"));
 
         Set<Class<?>> wrapperTypes = scanner.collectClasses(

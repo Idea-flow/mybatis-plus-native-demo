@@ -1,10 +1,14 @@
-package com.ideaflow.servicelinklite.mybatisplusnativedemo.aot;
+package com.ideaflow.servicelinklite.mybatisplusnativesupport.aot;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+
+import com.ideaflow.servicelinklite.mybatisplusnativesupport.config.MyBatisPlusNativeConfiguration;
+import com.ideaflow.servicelinklite.mybatisplusnativesupport.config.MybatisPlusNativeMapperRegistrar;
+import org.springframework.context.annotation.Import;
 
 /**
  * 这是 MyBatis-Plus Native 支持模块的启用注解，
@@ -13,6 +17,7 @@ import java.lang.annotation.Target;
 @Documented
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
+@Import({MyBatisPlusNativeConfiguration.class, MybatisPlusNativeMapperRegistrar.class})
 public @interface EnableMybatisPlusNativeSupport {
 
     /**

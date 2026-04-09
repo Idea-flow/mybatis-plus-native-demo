@@ -1,6 +1,6 @@
 package com.ideaflow.servicelinklite.mybatisplusnativedemo;
 
-import com.ideaflow.servicelinklite.mybatisplusnativedemo.aot.EnableMybatisPlusNativeSupport;
+import com.ideaflow.servicelinklite.mybatisplusnativesupport.aot.EnableMybatisPlusNativeSupport;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 

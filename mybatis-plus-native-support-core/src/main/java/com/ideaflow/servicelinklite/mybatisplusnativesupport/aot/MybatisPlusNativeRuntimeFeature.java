@@ -1,6 +1,5 @@
-package com.ideaflow.servicelinklite.mybatisplusnativedemo.aot;
+package com.ideaflow.servicelinklite.mybatisplusnativesupport.aot;
 
-import com.ideaflow.servicelinklite.mybatisplusnativedemo.MybatisPlusNativeDemoApplication;
 import org.graalvm.nativeimage.hosted.Feature;
 
 /**
@@ -18,7 +17,7 @@ public class MybatisPlusNativeRuntimeFeature implements Feature {
     public void beforeAnalysis(BeforeAnalysisAccess access) {
         NativeImageClassScanner scanner = new NativeImageClassScanner(access.getApplicationClassLoader());
         MybatisPlusNativeSupportSettings settings =
-                MybatisPlusNativeSupportSettings.fromApplicationClass(MybatisPlusNativeDemoApplication.class);
+                MybatisPlusNativeSupportSettings.fromSystemProperty(access.getApplicationClassLoader());
         MybatisPlusNativeSupportModule module = new MybatisPlusNativeSupportModule(scanner, settings);
         module.registerAll();
     }

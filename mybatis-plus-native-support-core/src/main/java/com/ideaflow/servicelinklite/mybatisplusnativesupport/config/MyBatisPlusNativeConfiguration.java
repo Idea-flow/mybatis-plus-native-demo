@@ -1,4 +1,4 @@
-package com.ideaflow.servicelinklite.mybatisplusnativedemo.config;
+package com.ideaflow.servicelinklite.mybatisplusnativesupport.config;
 
 import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
@@ -40,7 +40,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.dialects.IDialect;
 import com.baomidou.mybatisplus.extension.plugins.pagination.dialects.MySqlDialect;
 import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
-import com.ideaflow.servicelinklite.mybatisplusnativedemo.mapper.UserMapper;
+import com.ideaflow.servicelinklite.mybatisplusnativesupport.aot.MybatisPlusNativeSupportSettings;
+import com.ideaflow.servicelinklite.mybatisplusnativesupport.aot.NativeImageClassScanner;
 import org.apache.ibatis.annotations.DeleteProvider;
 import org.apache.ibatis.annotations.InsertProvider;
 import org.apache.ibatis.annotations.SelectProvider;
@@ -67,12 +68,10 @@ import org.apache.ibatis.reflection.TypeParameterResolver;
 import org.apache.ibatis.scripting.defaults.RawLanguageDriver;
 import org.apache.ibatis.scripting.xmltags.XMLLanguageDriver;
 import org.apache.ibatis.session.SqlSessionFactory;
-import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
 import org.springframework.aot.hint.TypeReference;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportRuntimeHints;
 import org.springframework.util.ReflectionUtils;
@@ -98,22 +97,6 @@ import java.util.stream.Stream;
 @Configuration(proxyBeanMethods = false)
 @ImportRuntimeHints(MyBatisPlusNativeConfiguration.MyBatisRuntimeHintsRegistrar.class)
 public class MyBatisPlusNativeConfiguration {
-
-    /**
-     * 显式注册用户 Mapper Bean，
-     * 避免 Spring Boot 4 AOT 在 Native 场景下为 MapperScanner 生成的 MapperFactoryBean 构造代码丢失类型参数。
-     *
-     * @param sqlSessionTemplate MyBatis SqlSessionTemplate
-     * @param sqlSessionFactory MyBatis SqlSessionFactory
-     * @return 用户 Mapper 代理对象
-     */
-    @Bean
-    UserMapper userMapper(SqlSessionTemplate sqlSessionTemplate, SqlSessionFactory sqlSessionFactory) {
-        if (!sqlSessionFactory.getConfiguration().hasMapper(UserMapper.class)) {
-            sqlSessionFactory.getConfiguration().addMapper(UserMapper.class);
-        }
-        return sqlSessionTemplate.getMapper(UserMapper.class);
-    }
 
     /**
      * 这是运行时提示注册器，
@@ -204,13 +187,38 @@ public class MyBatisPlusNativeConfiguration {
 
             registerMyBatisPluginProxyHints(hints);
             registerLambdaSerializationHints(hints);
-            registerMapperRuntimeHints(UserMapper.class, hints);
+            MybatisPlusNativeSupportSettings settings = resolveSettings(classLoader);
+            if (settings == null) {
+                return;
+            }
+
+            NativeImageClassScanner scanner = new NativeImageClassScanner(classLoader);
+            for (Class<?> mapperInterface : settings.resolveMapperInterfaces(scanner)) {
+                registerMapperRuntimeHints(mapperInterface, hints);
+            }
 
             Stream.of(
                     "db/.*\\.sql",
                     "org/apache/ibatis/builder/xml/.*.dtd",
                     "org/apache/ibatis/builder/xml/.*.xsd"
             ).forEach(hints.resources()::registerPattern);
+        }
+
+        /**
+         * 解析当前 Native 支持配置。
+         * 常规 JVM 启动和测试阶段没有 Native 构建参数时会返回 `null`，
+         * 从而避免日常运行被构建期配置强绑定。
+         *
+         * @param classLoader 当前类加载器
+         * @return Native 支持配置，解析失败时返回 `null`
+         */
+        private MybatisPlusNativeSupportSettings resolveSettings(ClassLoader classLoader) {
+            String applicationClassName =
+                    System.getProperty(MybatisPlusNativeSupportSettings.APPLICATION_CLASS_PROPERTY);
+            if (applicationClassName == null || applicationClassName.isBlank()) {
+                return null;
+            }
+            return MybatisPlusNativeSupportSettings.fromSystemProperty(classLoader);
         }
 
         /**
