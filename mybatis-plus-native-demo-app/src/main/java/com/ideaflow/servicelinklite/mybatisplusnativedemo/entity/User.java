@@ -41,6 +41,11 @@ public class User implements Serializable {
     private String email;
 
     /**
+     * 用户所属部门主键。
+     */
+    private Long deptId;
+
+    /**
      * 用户创建时间。
      */
     private LocalDateTime createTime;

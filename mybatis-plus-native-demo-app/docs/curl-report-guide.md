@@ -4,11 +4,27 @@
 
 ## 1. 启动应用
 
-在工程根目录重新构建并启动：
+当前报表查询已经切换为基于 MyBatis-Plus Mapper 自定义 SQL 的实现方式。
+
+你可以按下面两种方式启动：
+
+### 1.1 使用 JVM 方式启动
+
+适合先验证业务接口是否正常：
 
 ```bash
 cd /Users/wangpenglong/projects/java/mybatis-plus-native-demo
-./mvnw -q -DskipTests compile
+./mvnw -q -DskipTests package
+java -jar mybatis-plus-native-demo-app/target/mybatis-plus-native-demo-app-0.0.1-SNAPSHOT.jar
+```
+
+### 1.2 使用 Native 方式启动
+
+适合继续验证 `mybatis-plus-native-support-spring-boot-starter` 在 Native Image 下的通用性：
+
+```bash
+cd /Users/wangpenglong/projects/java/mybatis-plus-native-demo
+./mvnw -q -Pnative -pl mybatis-plus-native-demo-app -am -DskipTests package
 cd mybatis-plus-native-demo-app
 ./target/mybatis-plus-native-demo-app
 ```
