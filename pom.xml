@@ -21,6 +21,7 @@
     <modules>
         <module>mybatis-plus-native-support-core</module>
         <module>mybatis-plus-native-support-lambda-override</module>
+        <module>mybatis-plus-native-support-spring-boot-starter</module>
         <module>mybatis-plus-native-demo-app</module>
     </modules>
 

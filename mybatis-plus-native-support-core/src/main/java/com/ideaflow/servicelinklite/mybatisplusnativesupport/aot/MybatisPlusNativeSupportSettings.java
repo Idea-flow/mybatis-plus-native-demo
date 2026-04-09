@@ -19,6 +19,11 @@ public class MybatisPlusNativeSupportSettings {
     public static final String APPLICATION_CLASS_PROPERTY = "mybatis-plus.native.applicationClass";
 
     /**
+     * Native 构建时用于补充扩展扫描包的系统属性名。
+     */
+    public static final String SCAN_PACKAGES_PROPERTY = "mybatis-plus.native.scan-packages";
+
+    /**
      * 启动类类型。
      */
     private final Class<?> applicationClass;
@@ -50,10 +55,7 @@ public class MybatisPlusNativeSupportSettings {
         EnableMybatisPlusNativeSupport annotation =
                 applicationClass.getAnnotation(EnableMybatisPlusNativeSupport.class);
         String[] configuredPackages = annotation == null ? new String[0] : annotation.scanPackages();
-        return new MybatisPlusNativeSupportSettings(
-                applicationClass,
-                resolveScanPackages(applicationClass, configuredPackages)
-        );
+        return new MybatisPlusNativeSupportSettings(applicationClass, resolveScanPackages(applicationClass, configuredPackages));
     }
 
     /**
@@ -83,6 +85,17 @@ public class MybatisPlusNativeSupportSettings {
                 applicationClass,
                 resolveScanPackages(applicationClass, configuredPackages)
         );
+    }
+
+    /**
+     * 根据已经解析好的扫描包集合创建模块配置。
+     * 该入口主要给 Starter 自动装配阶段使用。
+     *
+     * @param scanPackages 扫描包集合
+     * @return 模块配置
+     */
+    public static MybatisPlusNativeSupportSettings fromScanPackages(Set<String> scanPackages) {
+        return new MybatisPlusNativeSupportSettings(null, normalizeScanPackages(scanPackages));
     }
 
     /**
@@ -156,6 +169,42 @@ public class MybatisPlusNativeSupportSettings {
                 packages.add(scanPackage);
             }
         }
+        packages.addAll(parseScanPackages(System.getProperty(SCAN_PACKAGES_PROPERTY)));
+        return normalizeScanPackages(packages);
+    }
+
+    /**
+     * 解析系统属性中的扩展扫描包。
+     *
+     * @param configuredValue 系统属性值
+     * @return 扩展扫描包集合
+     */
+    private static Set<String> parseScanPackages(String configuredValue) {
+        Set<String> packages = new LinkedHashSet<>();
+        if (configuredValue == null || configuredValue.isBlank()) {
+            return packages;
+        }
+        for (String candidate : configuredValue.split(",")) {
+            if (candidate != null && !candidate.isBlank()) {
+                packages.add(candidate.trim());
+            }
+        }
         return packages;
+    }
+
+    /**
+     * 规范化扫描包集合，去掉空值和空白项。
+     *
+     * @param scanPackages 原始扫描包集合
+     * @return 规范化后的扫描包集合
+     */
+    private static Set<String> normalizeScanPackages(Set<String> scanPackages) {
+        Set<String> normalizedPackages = new LinkedHashSet<>();
+        for (String scanPackage : scanPackages) {
+            if (scanPackage != null && !scanPackage.isBlank()) {
+                normalizedPackages.add(scanPackage.trim());
+            }
+        }
+        return normalizedPackages;
     }
 }

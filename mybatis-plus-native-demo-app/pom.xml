@@ -16,17 +16,13 @@
 
     <properties>
         <main.class>com.ideaflow.servicelinklite.mybatisplusnativedemo.MybatisPlusNativeDemoApplication</main.class>
+        <mybatis-plus.native.scan-packages></mybatis-plus.native.scan-packages>
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>com.ideaflow.servicelinklite</groupId>
-            <artifactId>mybatis-plus-native-support-core</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.ideaflow.servicelinklite</groupId>
-            <artifactId>mybatis-plus-native-support-lambda-override</artifactId>
+            <artifactId>mybatis-plus-native-support-spring-boot-starter</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
@@ -143,6 +139,7 @@
                             <buildArgs>
                                 <buildArg>--features=com.ideaflow.servicelinklite.mybatisplusnativesupport.aot.MybatisPlusNativeRuntimeFeature</buildArg>
                                 <buildArg>-Dmybatis-plus.native.applicationClass=${main.class}</buildArg>
+                                <buildArg>-Dmybatis-plus.native.scan-packages=${mybatis-plus.native.scan-packages}</buildArg>
                                 <buildArg>--no-fallback</buildArg>
                                 <buildArg>-Dfile.encoding=UTF-8</buildArg>
                             </buildArgs>
