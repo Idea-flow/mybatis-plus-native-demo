@@ -17,7 +17,11 @@ import com.baomidou.mybatisplus.core.conditions.segments.OrderBySegmentList;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.metadata.MapperProxyMetadata;
 import com.baomidou.mybatisplus.core.metadata.OrderItem;
+import com.baomidou.mybatisplus.core.override.MybatisMapperProxy;
+import com.baomidou.mybatisplus.core.override.MybatisMapperProxyFactory;
+import com.baomidou.mybatisplus.core.toolkit.MybatisUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
@@ -183,6 +187,10 @@ public class MybatisPlusNativeSupportModule {
                 StdOutImpl.class,
                 NoLoggingImpl.class,
                 MybatisConfiguration.class,
+                MybatisUtils.class,
+                MapperProxyMetadata.class,
+                MybatisMapperProxy.class,
+                MybatisMapperProxyFactory.class,
                 PerpetualCache.class,
                 FifoCache.class,
                 LruCache.class,

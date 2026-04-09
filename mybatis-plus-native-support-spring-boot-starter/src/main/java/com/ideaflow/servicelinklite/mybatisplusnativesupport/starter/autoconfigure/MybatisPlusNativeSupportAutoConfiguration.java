@@ -26,12 +26,11 @@ public class MybatisPlusNativeSupportAutoConfiguration {
      * 注册 Mapper BeanDefinition 自动注册后处理器，
      * 让业务项目无需额外写启用注解也能按主包自动发现 Mapper 接口。
      *
-     * @param properties Starter 属性配置
      * @return Mapper BeanDefinition 注册后处理器
      */
     @Bean
     public static MybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor
-    mybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor(MybatisPlusNativeProperties properties) {
-        return new MybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor(properties);
+    mybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor() {
+        return new MybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor();
     }
 }

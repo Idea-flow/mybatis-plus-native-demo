@@ -1,6 +1,7 @@
 package com.ideaflow.servicelinklite.mybatisplusnativesupport.aot;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Mapper;
 import org.springframework.core.type.AnnotationMetadata;
 import org.springframework.util.ClassUtils;
 
@@ -45,22 +46,19 @@ public class MybatisPlusNativeSupportSettings {
     }
 
     /**
-     * 根据启动类和启用注解解析 Native 支持配置。
-     * 默认会把启动类所在包加入扫描范围，再把注解中声明的扩展包一起合并。
+     * 根据启动类解析 Native 支持配置。
+     * 默认会把启动类所在包加入扫描范围，再合并系统属性中显式传入的扩展包。
      *
      * @param applicationClass 启动类
      * @return 解析后的模块配置
      */
     public static MybatisPlusNativeSupportSettings fromApplicationClass(Class<?> applicationClass) {
-        EnableMybatisPlusNativeSupport annotation =
-                applicationClass.getAnnotation(EnableMybatisPlusNativeSupport.class);
-        String[] configuredPackages = annotation == null ? new String[0] : annotation.scanPackages();
-        return new MybatisPlusNativeSupportSettings(applicationClass, resolveScanPackages(applicationClass, configuredPackages));
+        return new MybatisPlusNativeSupportSettings(applicationClass, resolveScanPackages(applicationClass, new String[0]));
     }
 
     /**
-     * 根据导入注解的类元数据解析 Native 支持配置。
-     * 该入口主要供 Mapper 自动注册器使用。
+     * 根据导入类元数据解析 Native 支持配置。
+     * 该入口主要供兼容旧兜底注册逻辑时使用。
      *
      * @param importingClassMetadata 导入当前注解的类元数据
      * @return 解析后的模块配置
@@ -70,20 +68,9 @@ public class MybatisPlusNativeSupportSettings {
                 importingClassMetadata.getClassName(),
                 ClassUtils.getDefaultClassLoader()
         );
-        String[] configuredPackages = new String[0];
-        java.util.Map<String, Object> attributes = importingClassMetadata.getAnnotationAttributes(
-                EnableMybatisPlusNativeSupport.class.getName(),
-                false
-        );
-        if (attributes != null) {
-            Object scanPackages = attributes.get("scanPackages");
-            if (scanPackages instanceof String[] values) {
-                configuredPackages = values;
-            }
-        }
         return new MybatisPlusNativeSupportSettings(
                 applicationClass,
-                resolveScanPackages(applicationClass, configuredPackages)
+                resolveScanPackages(applicationClass, new String[0])
         );
     }
 
@@ -119,6 +106,9 @@ public class MybatisPlusNativeSupportSettings {
 
     /**
      * 按扫描包自动发现业务项目中的 Mapper 接口。
+     * 优先兼容标准 MyBatis / MyBatis-Plus 项目里常见的两种写法：
+     * 1. Mapper 接口继承 `BaseMapper`
+     * 2. Mapper 接口显式标注 `@Mapper`
      *
      * @param scanner Native 类扫描器
      * @return Mapper 接口集合
@@ -129,8 +119,10 @@ public class MybatisPlusNativeSupportSettings {
             mapperInterfaces.addAll(scanner.collectClasses(
                     scanPackage,
                     candidate -> candidate.isInterface()
-                            && BaseMapper.class.isAssignableFrom(candidate)
-                            && !BaseMapper.class.equals(candidate)
+                            && (
+                            (BaseMapper.class.isAssignableFrom(candidate) && !BaseMapper.class.equals(candidate))
+                                    || candidate.isAnnotationPresent(Mapper.class)
+                    )
             ));
         }
         return mapperInterfaces;

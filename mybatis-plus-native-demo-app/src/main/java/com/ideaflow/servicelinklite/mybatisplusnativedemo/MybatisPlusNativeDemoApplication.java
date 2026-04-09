@@ -1,12 +1,15 @@
 package com.ideaflow.servicelinklite.mybatisplusnativedemo;
 
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * 这是项目的启动类，负责启动 Spring Boot 应用并扫描 MyBatis-Plus 的 Mapper 接口。
+ * 这是项目的启动类，
+ * 用于以标准 MyBatis-Plus 方式启动 Spring Boot 应用并扫描业务 Mapper 接口。
  */
 @SpringBootApplication
+@MapperScan("com.ideaflow.servicelinklite.mybatisplusnativedemo.mapper")
 public class MybatisPlusNativeDemoApplication {
 
     /**

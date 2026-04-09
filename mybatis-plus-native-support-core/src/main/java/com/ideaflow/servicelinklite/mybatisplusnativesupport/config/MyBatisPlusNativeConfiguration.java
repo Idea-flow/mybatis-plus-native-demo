@@ -18,10 +18,14 @@ import com.baomidou.mybatisplus.core.conditions.segments.OrderBySegmentList;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.metadata.MapperProxyMetadata;
 import com.baomidou.mybatisplus.core.metadata.OrderItem;
 import com.baomidou.mybatisplus.core.metadata.TableFieldInfo;
 import com.baomidou.mybatisplus.core.metadata.TableInfo;
+import com.baomidou.mybatisplus.core.override.MybatisMapperProxy;
+import com.baomidou.mybatisplus.core.override.MybatisMapperProxyFactory;
 import com.baomidou.mybatisplus.core.toolkit.LambdaUtils;
+import com.baomidou.mybatisplus.core.toolkit.MybatisUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.support.ColumnCache;
 import com.baomidou.mybatisplus.core.toolkit.support.IdeaProxyLambdaMeta;
@@ -155,6 +159,7 @@ public class MyBatisPlusNativeConfiguration {
                     TableInfo.class,
                     TableFieldInfo.class,
                     LambdaUtils.class,
+                    MybatisUtils.class,
                     LambdaMeta.class,
                     ReflectLambdaMeta.class,
                     ShadowLambdaMeta.class,
@@ -162,6 +167,9 @@ public class MyBatisPlusNativeConfiguration {
                     SerializedLambda.class,
                     ColumnCache.class,
                     SFunction.class,
+                    MapperProxyMetadata.class,
+                    MybatisMapperProxy.class,
+                    MybatisMapperProxyFactory.class,
                     IPage.class,
                     Page.class,
                     PageDTO.class,

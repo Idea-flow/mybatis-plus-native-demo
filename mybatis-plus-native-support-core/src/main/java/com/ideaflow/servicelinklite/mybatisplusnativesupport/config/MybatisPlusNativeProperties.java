@@ -23,6 +23,12 @@ public class MybatisPlusNativeProperties {
     private List<String> scanPackages = new ArrayList<>();
 
     /**
+     * 是否启用 Starter 内置的 Mapper 自动注册兜底能力。
+     * 默认关闭，优先兼容业务项目原本已经存在的 `@Mapper`、`@MapperScan` 等标准 MyBatis-Plus 用法。
+     */
+    private boolean registerMappers = false;
+
+    /**
      * 返回 Starter 是否启用。
      *
      * @return 启用状态
@@ -56,5 +62,23 @@ public class MybatisPlusNativeProperties {
      */
     public void setScanPackages(List<String> scanPackages) {
         this.scanPackages = scanPackages;
+    }
+
+    /**
+     * 返回是否启用 Mapper 自动注册兜底能力。
+     *
+     * @return 是否启用自动注册
+     */
+    public boolean isRegisterMappers() {
+        return registerMappers;
+    }
+
+    /**
+     * 设置是否启用 Mapper 自动注册兜底能力。
+     *
+     * @param registerMappers 是否启用自动注册
+     */
+    public void setRegisterMappers(boolean registerMappers) {
+        this.registerMappers = registerMappers;
     }
 }

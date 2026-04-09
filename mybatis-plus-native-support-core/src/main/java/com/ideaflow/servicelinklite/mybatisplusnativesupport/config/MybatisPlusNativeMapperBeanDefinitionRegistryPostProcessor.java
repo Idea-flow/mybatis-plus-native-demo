@@ -7,6 +7,8 @@ import org.springframework.beans.factory.BeanClassLoaderAware;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.BeanFactoryAware;
 import org.springframework.beans.factory.FactoryBean;
+import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.beans.factory.config.ConstructorArgumentValues;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.support.AbstractBeanDefinition;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
@@ -15,10 +17,13 @@ import org.springframework.beans.factory.support.RootBeanDefinition;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackages;
 import org.springframework.core.ResolvableType;
 import org.springframework.core.PriorityOrdered;
+import org.springframework.beans.factory.config.TypedStringValue;
 import org.springframework.util.ClassUtils;
 
 import java.beans.Introspector;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -31,7 +36,7 @@ public class MybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor
     /**
      * Starter 属性配置。
      */
-    private final MybatisPlusNativeProperties properties;
+    private final MybatisPlusNativeProperties properties = new MybatisPlusNativeProperties();
 
     /**
      * Spring BeanFactory。
@@ -44,12 +49,11 @@ public class MybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor
     private ClassLoader beanClassLoader;
 
     /**
-     * 使用 Starter 属性配置创建注册后处理器。
-     *
-     * @param properties Starter 属性配置
+     * 创建 Mapper BeanDefinition 注册后处理器。
+     * 这里故意不依赖其他 Spring Bean，
+     * 避免在 AOT/Native 启动早期因为类型匹配提前触发 MapperFactoryBean 实例化。
      */
-    public MybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor(MybatisPlusNativeProperties properties) {
-        this.properties = properties;
+    public MybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor() {
     }
 
     /**
@@ -83,11 +87,16 @@ public class MybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor
      */
     @Override
     public void postProcessBeanDefinitionRegistry(BeanDefinitionRegistry registry) throws BeansException {
+        adaptExistingMapperBeanDefinitions(registry);
+
+        if (!properties.isRegisterMappers()) {
+            return;
+        }
+
         Set<String> scanPackages = resolveScanPackages();
         if (scanPackages.isEmpty()) {
             return;
         }
-
         NativeImageClassScanner scanner = new NativeImageClassScanner(resolveClassLoader());
         MybatisPlusNativeSupportSettings settings = MybatisPlusNativeSupportSettings.fromScanPackages(scanPackages);
         for (Class<?> mapperInterface : settings.resolveMapperInterfaces(scanner)) {
@@ -151,11 +160,153 @@ public class MybatisPlusNativeMapperBeanDefinitionRegistryPostProcessor
         RootBeanDefinition beanDefinition = new RootBeanDefinition();
         beanDefinition.setBeanClass(MybatisPlusNativeMapperFactoryBean.class);
         beanDefinition.setTargetType(ResolvableType.forClass(mapperInterface));
-        beanDefinition.getPropertyValues().add("mapperInterface", mapperInterface);
         beanDefinition.setAutowireMode(AbstractBeanDefinition.AUTOWIRE_BY_TYPE);
         beanDefinition.setAttribute(FactoryBean.OBJECT_TYPE_ATTRIBUTE, mapperInterface);
         beanDefinition.setLazyInit(true);
+        beanDefinition.setInstanceSupplier(() -> createNativeMapperFactoryBean(mapperInterface));
         registry.registerBeanDefinition(beanName, beanDefinition);
+    }
+
+    /**
+     * 改写容器中已经存在的标准 `MapperFactoryBean` 定义，
+     * 把它们统一转换成更适合 AOT/Native 的 `MybatisPlusNativeMapperFactoryBean`。
+     *
+     * @param registry BeanDefinition 注册表
+     */
+    private void adaptExistingMapperBeanDefinitions(BeanDefinitionRegistry registry) {
+        List<String> beanNames = new ArrayList<>();
+        for (String beanName : registry.getBeanDefinitionNames()) {
+            beanNames.add(beanName);
+        }
+        for (String beanName : beanNames) {
+            BeanDefinition beanDefinition = registry.getBeanDefinition(beanName);
+            if (!isStandardMapperFactoryBean(beanDefinition)) {
+                continue;
+            }
+            Class<?> mapperInterface = resolveMapperInterface(beanDefinition);
+            if (mapperInterface == null) {
+                continue;
+            }
+            registry.removeBeanDefinition(beanName);
+            registry.registerBeanDefinition(beanName, createNativeMapperBeanDefinition(beanDefinition, mapperInterface));
+        }
+    }
+
+    /**
+     * 判断当前 BeanDefinition 是否是标准 MyBatis Mapper 工厂定义。
+     *
+     * @param beanDefinition BeanDefinition
+     * @return 是否是标准 MapperFactoryBean
+     */
+    private boolean isStandardMapperFactoryBean(BeanDefinition beanDefinition) {
+        if (!(beanDefinition instanceof AbstractBeanDefinition abstractBeanDefinition)) {
+            return false;
+        }
+        Class<?> beanClass = null;
+        try {
+            beanClass = abstractBeanDefinition.getBeanClass();
+        } catch (IllegalStateException ignored) {
+        }
+        if (beanClass == null) {
+            String beanClassName = abstractBeanDefinition.getBeanClassName();
+            return "org.mybatis.spring.mapper.MapperFactoryBean".equals(beanClassName);
+        }
+        return "org.mybatis.spring.mapper.MapperFactoryBean".equals(beanClass.getName());
+    }
+
+    /**
+     * 从 Mapper BeanDefinition 中解析业务 Mapper 接口类型。
+     * 优先读取 `mapperInterface` 属性，其次回退到构造参数。
+     *
+     * @param beanDefinition BeanDefinition
+     * @return Mapper 接口类型，解析失败时返回 `null`
+     */
+    private Class<?> resolveMapperInterface(BeanDefinition beanDefinition) {
+        Object propertyValue = beanDefinition.getPropertyValues().get("mapperInterface");
+        Class<?> mapperInterface = resolveMapperInterfaceValue(propertyValue);
+        if (mapperInterface != null) {
+            return mapperInterface;
+        }
+
+        ConstructorArgumentValues constructorArgumentValues = beanDefinition.getConstructorArgumentValues();
+        for (ConstructorArgumentValues.ValueHolder valueHolder : constructorArgumentValues.getGenericArgumentValues()) {
+            mapperInterface = resolveMapperInterfaceValue(valueHolder.getValue());
+            if (mapperInterface != null) {
+                return mapperInterface;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 解析单个 Mapper 接口配置值。
+     *
+     * @param value 配置值
+     * @return Mapper 接口类型，无法解析时返回 `null`
+     */
+    private Class<?> resolveMapperInterfaceValue(Object value) {
+        if (value instanceof Class<?> mapperInterface) {
+            return mapperInterface;
+        }
+        if (value instanceof TypedStringValue typedStringValue) {
+            return resolveMapperInterfaceValue(typedStringValue.getValue());
+        }
+        if (value instanceof String className && !className.isBlank()) {
+            return ClassUtils.resolveClassName(className, resolveClassLoader());
+        }
+        return null;
+    }
+
+    /**
+     * 基于原始 Mapper BeanDefinition 创建 Native 友好的工厂定义。
+     * 这里直接返回一份新的 BeanDefinition，
+     * 避免原始 AOT 生成定义中的不可变构造参数集合带来修改异常。
+     *
+     * @param beanDefinition 原始 BeanDefinition
+     * @param mapperInterface Mapper 接口类型
+     * @return 新的 Mapper BeanDefinition
+     */
+    private BeanDefinition createNativeMapperBeanDefinition(BeanDefinition beanDefinition, Class<?> mapperInterface) {
+        RootBeanDefinition nativeBeanDefinition = new RootBeanDefinition();
+        nativeBeanDefinition.setBeanClass(MybatisPlusNativeMapperFactoryBean.class);
+        nativeBeanDefinition.setTargetType(ResolvableType.forClass(mapperInterface));
+        nativeBeanDefinition.setAutowireMode(AbstractBeanDefinition.AUTOWIRE_BY_TYPE);
+        nativeBeanDefinition.setAttribute(FactoryBean.OBJECT_TYPE_ATTRIBUTE, mapperInterface);
+        nativeBeanDefinition.setLazyInit(true);
+        nativeBeanDefinition.setInstanceSupplier(() -> createNativeMapperFactoryBean(mapperInterface));
+
+        if (beanDefinition instanceof AbstractBeanDefinition abstractBeanDefinition) {
+            nativeBeanDefinition.setPrimary(abstractBeanDefinition.isPrimary());
+            nativeBeanDefinition.setScope(abstractBeanDefinition.getScope());
+            nativeBeanDefinition.setRole(abstractBeanDefinition.getRole());
+            nativeBeanDefinition.setSynthetic(abstractBeanDefinition.isSynthetic());
+            nativeBeanDefinition.setAutowireCandidate(abstractBeanDefinition.isAutowireCandidate());
+            if (abstractBeanDefinition.getDependsOn() != null) {
+                nativeBeanDefinition.setDependsOn(abstractBeanDefinition.getDependsOn());
+            }
+        }
+
+        if (beanDefinition.getInitMethodName() != null) {
+            nativeBeanDefinition.setInitMethodName(beanDefinition.getInitMethodName());
+        }
+        if (beanDefinition.getDestroyMethodName() != null) {
+            nativeBeanDefinition.setDestroyMethodName(beanDefinition.getDestroyMethodName());
+        }
+        return nativeBeanDefinition;
+    }
+
+    /**
+     * 创建已写入 Mapper 接口类型的 Native Mapper 工厂 Bean。
+     * 通过 `instanceSupplier` 直接完成 `mapperInterface` 初始化，
+     * 避免 Native 运行时再次走 Bean 属性绑定链导致装配失败。
+     *
+     * @param mapperInterface Mapper 接口类型
+     * @return Native Mapper 工厂 Bean
+     */
+    private MybatisPlusNativeMapperFactoryBean<?> createNativeMapperFactoryBean(Class<?> mapperInterface) {
+        MybatisPlusNativeMapperFactoryBean<?> factoryBean = new MybatisPlusNativeMapperFactoryBean<>();
+        factoryBean.setMapperInterface(mapperInterface);
+        return factoryBean;
     }
 
     /**

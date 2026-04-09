@@ -13,3 +13,7 @@ server:
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
+
+demo:
+  crud-smoke-test:
+    enabled: true

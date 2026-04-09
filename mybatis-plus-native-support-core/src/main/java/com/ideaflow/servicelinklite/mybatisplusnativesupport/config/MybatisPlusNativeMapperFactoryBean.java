@@ -19,7 +19,7 @@ public class MybatisPlusNativeMapperFactoryBean<T> implements SmartFactoryBean<T
     /**
      * 当前工厂负责创建的 Mapper 接口类型。
      */
-    private Class<T> mapperInterface;
+    private Class<?> mapperInterface;
 
     /**
      * MyBatis 的 SqlSessionTemplate。
@@ -37,12 +37,49 @@ public class MybatisPlusNativeMapperFactoryBean<T> implements SmartFactoryBean<T
     private BeanFactory beanFactory;
 
     /**
+     * 创建 Native 友好的 Mapper 工厂 Bean。
+     * 显式保留无参构造器，避免 Spring AOT 在 Native 运行时按默认构造路径实例化时失败。
+     */
+    public MybatisPlusNativeMapperFactoryBean() {
+    }
+
+    /**
      * 设置当前工厂负责创建的 Mapper 接口类型。
      *
      * @param mapperInterface Mapper 接口类型
      */
-    public void setMapperInterface(Class<T> mapperInterface) {
+    public void setMapperInterface(Class<?> mapperInterface) {
         this.mapperInterface = mapperInterface;
+    }
+
+    /**
+     * 返回当前工厂负责创建的 Mapper 接口类型。
+     * 显式补齐 getter，确保 Spring 在 AOT/Native 下可以把它识别为标准可写属性。
+     *
+     * @return Mapper 接口类型
+     */
+    public Class<?> getMapperInterface() {
+        return mapperInterface;
+    }
+
+    /**
+     * 注入 `SqlSessionTemplate`。
+     * 这里保留标准 setter 入口，兼容 Spring 容器基于属性装配 FactoryBean 的场景。
+     *
+     * @param sqlSessionTemplate MyBatis 的 SqlSessionTemplate
+     */
+    public void setSqlSessionTemplate(SqlSessionTemplate sqlSessionTemplate) {
+        this.sqlSessionTemplate = sqlSessionTemplate;
+    }
+
+    /**
+     * 注入 `SqlSessionFactory`。
+     * 这里保留标准 setter 入口，兼容 Spring 容器基于属性装配 FactoryBean 的场景。
+     *
+     * @param sqlSessionFactory MyBatis 的 SqlSessionFactory
+     */
+    public void setSqlSessionFactory(SqlSessionFactory sqlSessionFactory) {
+        this.sqlSessionFactory = sqlSessionFactory;
     }
 
     /**
@@ -63,13 +100,18 @@ public class MybatisPlusNativeMapperFactoryBean<T> implements SmartFactoryBean<T
      * @return Mapper 代理实例
      */
     @Override
+    @SuppressWarnings("unchecked")
     public T getObject() {
+        if (mapperInterface == null) {
+            throw new IllegalStateException("MybatisPlusNativeMapperFactoryBean 未获取到 mapperInterface，无法创建 Mapper 代理");
+        }
+        Class<T> currentMapperInterface = (Class<T>) mapperInterface;
         SqlSessionFactory currentSqlSessionFactory = resolveSqlSessionFactory();
         SqlSessionTemplate currentSqlSessionTemplate = resolveSqlSessionTemplate();
-        if (!currentSqlSessionFactory.getConfiguration().hasMapper(mapperInterface)) {
-            currentSqlSessionFactory.getConfiguration().addMapper(mapperInterface);
+        if (!currentSqlSessionFactory.getConfiguration().hasMapper(currentMapperInterface)) {
+            currentSqlSessionFactory.getConfiguration().addMapper(currentMapperInterface);
         }
-        return currentSqlSessionTemplate.getMapper(mapperInterface);
+        return currentSqlSessionTemplate.getMapper(currentMapperInterface);
     }
 
     /**
