@@ -55,6 +55,7 @@ import org.apache.ibatis.scripting.defaults.RawLanguageDriver;
 import org.apache.ibatis.scripting.xmltags.XMLLanguageDriver;
 import org.graalvm.nativeimage.hosted.RuntimeProxyCreation;
 import org.graalvm.nativeimage.hosted.RuntimeReflection;
+import org.graalvm.nativeimage.hosted.RuntimeResourceAccess;
 import org.graalvm.nativeimage.hosted.RuntimeSerialization;
 
 import java.lang.invoke.SerializedLambda;
@@ -130,6 +131,7 @@ public class MybatisPlusNativeSupportModule {
         for (Class<?> mapperInterface : settings.resolveMapperInterfaces(scanner)) {
             registerReflection(mapperInterface);
             registerProxy(mapperInterface);
+            registerMapperXmlResource(mapperInterface);
         }
     }
 
@@ -217,6 +219,11 @@ public class MybatisPlusNativeSupportModule {
                 StatementHandler.class,
                 SFunction.class
         ).forEach(this::registerProxy);
+
+        registerResource(MybatisPlusNativeSupportModule.class.getModule(), "org/apache/ibatis/builder/xml/mybatis-3-mapper.dtd");
+        registerResource(MybatisPlusNativeSupportModule.class.getModule(), "org/apache/ibatis/builder/xml/mybatis-3-config.dtd");
+        registerResource(MybatisPlusNativeSupportModule.class.getModule(), "org/apache/ibatis/builder/xml/mybatis-mapper.xsd");
+        registerResource(MybatisPlusNativeSupportModule.class.getModule(), "org/apache/ibatis/builder/xml/mybatis-config.xsd");
     }
 
     /**
@@ -248,6 +255,36 @@ public class MybatisPlusNativeSupportModule {
         }
         try {
             RuntimeProxyCreation.register(interfaceType);
+        } catch (LinkageError ignored) {
+        }
+    }
+
+    /**
+     * 为指定 Mapper 注册同包同名的 XML 资源。
+     * 这样即使 Spring AOT 阶段还没有拿到业务启动类信息，Native Image 构建期也能把 Mapper XML 打进镜像。
+     *
+     * @param mapperInterface Mapper 接口类型
+     */
+    public void registerMapperXmlResource(Class<?> mapperInterface) {
+        if (mapperInterface == null) {
+            return;
+        }
+        registerResource(mapperInterface.getModule(), mapperInterface.getName().replace('.', '/').concat(".xml"));
+    }
+
+    /**
+     * 向 Native Image 注册单个资源路径。
+     *
+     * @param module 资源所在模块
+     * @param resourcePath 资源路径
+     */
+    public void registerResource(Module module, String resourcePath) {
+        if (resourcePath == null || resourcePath.isBlank()) {
+            return;
+        }
+        try {
+            RuntimeResourceAccess.addResource(module, resourcePath);
+        } catch (IllegalArgumentException ignored) {
         } catch (LinkageError ignored) {
         }
     }

@@ -207,6 +207,7 @@ public class MyBatisPlusNativeConfiguration {
 
             registerMyBatisPluginProxyHints(hints);
             registerLambdaSerializationHints(hints);
+            registerMyBatisResourceHints(hints);
             MybatisPlusNativeSupportSettings settings = resolveSettings(classLoader);
             if (settings == null) {
                 return;
@@ -216,15 +217,6 @@ public class MyBatisPlusNativeConfiguration {
             for (Class<?> mapperInterface : settings.resolveMapperInterfaces(scanner)) {
                 registerMapperRuntimeHints(mapperInterface, hints);
             }
-
-            Stream.of(
-                    "db/.*\\.sql",
-                    "mapper/**/*.xml",
-                    "mappers/**/*.xml",
-                    "mybatis/**/*.xml",
-                    "org/apache/ibatis/builder/xml/.*.dtd",
-                    "org/apache/ibatis/builder/xml/.*.xsd"
-            ).forEach(hints.resources()::registerPattern);
         }
 
         /**
@@ -270,6 +262,23 @@ public class MyBatisPlusNativeConfiguration {
             hints.reflection().registerJavaSerialization(java.lang.invoke.SerializedLambda.class);
             hints.reflection().registerJavaSerialization(SerializedLambda.class);
             hints.reflection().registerType(java.lang.invoke.SerializedLambda.class, MemberCategory.values());
+        }
+
+        /**
+         * 注册 MyBatis XML 解析过程需要的通用资源提示。
+         * 这里不依赖业务启动类配置，避免 Spring AOT 阶段因为还拿不到自定义系统属性而漏掉 XML Mapper 资源。
+         *
+         * @param hints 运行时提示对象
+         */
+        private void registerMyBatisResourceHints(RuntimeHints hints) {
+            Stream.of(
+                    "db/.*\\.sql",
+                    "mybatis/**/*.xml",
+                    "mapper/**/*.xml",
+                    "mappers/**/*.xml",
+                    "org/apache/ibatis/builder/xml/.*.dtd",
+                    "org/apache/ibatis/builder/xml/.*.xsd"
+            ).forEach(hints.resources()::registerPattern);
         }
 
         /**
