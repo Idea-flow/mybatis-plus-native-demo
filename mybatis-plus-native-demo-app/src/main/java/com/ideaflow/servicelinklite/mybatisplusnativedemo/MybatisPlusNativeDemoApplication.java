@@ -9,7 +9,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * 用于以标准 MyBatis-Plus 方式启动 Spring Boot 应用并扫描业务 Mapper 接口。
  */
 @SpringBootApplication
-@MapperScan("com.ideaflow.servicelinklite.mybatisplusnativedemo.mapper")
+@MapperScan(basePackages = {
+        "com.ideaflow.servicelinklite.mybatisplusnativedemo.mapper",
+        "com.ideaflow.servicelinklite.mybatisplusnativeextension.report.mapper"
+})
 public class MybatisPlusNativeDemoApplication {
 
     /**

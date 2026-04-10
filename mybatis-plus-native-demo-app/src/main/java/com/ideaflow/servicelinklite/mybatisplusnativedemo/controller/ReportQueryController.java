@@ -5,6 +5,7 @@ import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.DepartmentOrderSum
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserDepartmentReportItem;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserOrderReportItem;
 import com.ideaflow.servicelinklite.mybatisplusnativedemo.service.ReportQueryService;
+import com.ideaflow.servicelinklite.mybatisplusnativedemo.service.XmlReportQueryService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,12 +28,21 @@ public class ReportQueryController {
     private final ReportQueryService reportQueryService;
 
     /**
+     * XML 报表查询业务服务对象。
+     */
+    private final XmlReportQueryService xmlReportQueryService;
+
+    /**
      * 通过构造器注入报表查询业务服务。
      *
      * @param reportQueryService 报表查询业务服务对象
+     * @param xmlReportQueryService XML 报表查询业务服务对象
      */
-    public ReportQueryController(ReportQueryService reportQueryService) {
+    public ReportQueryController(
+            ReportQueryService reportQueryService,
+            XmlReportQueryService xmlReportQueryService) {
         this.reportQueryService = reportQueryService;
+        this.xmlReportQueryService = xmlReportQueryService;
     }
 
     /**
@@ -87,6 +97,44 @@ public class ReportQueryController {
         return ApiResponse.success(
                 "三表汇总查询成功",
                 reportQueryService.listDepartmentOrderSummaryReports(departmentName, minTotalAmount)
+        );
+    }
+
+    /**
+     * 使用 XML Mapper 查询用户订单明细。
+     * 该接口用于验证主包之外的 XML Mapper 在 Native 模式下也能正常工作。
+     *
+     * @param departmentName 部门名称筛选
+     * @param orderStatus 订单状态筛选
+     * @param minAmount 最小订单金额
+     * @return XML 用户订单明细结果
+     */
+    @GetMapping("/xml/user-orders")
+    public ApiResponse<List<UserOrderReportItem>> listUserOrderReportsByXml(
+            @RequestParam(required = false) String departmentName,
+            @RequestParam(required = false) String orderStatus,
+            @RequestParam(required = false) BigDecimal minAmount) {
+        return ApiResponse.success(
+                "XML 三表明细查询成功",
+                xmlReportQueryService.listUserOrderReportsByXml(departmentName, orderStatus, minAmount)
+        );
+    }
+
+    /**
+     * 使用 XML Mapper 查询部门订单汇总。
+     * 该接口用于验证多包扫描和 XML 资源加载在 Native 模式下的兼容性。
+     *
+     * @param managerName 部门负责人名称筛选
+     * @param minTotalAmount 最小汇总金额
+     * @return XML 部门订单汇总结果
+     */
+    @GetMapping("/xml/department-order-summaries")
+    public ApiResponse<List<DepartmentOrderSummaryReportItem>> listDepartmentOrderSummariesByXml(
+            @RequestParam(required = false) String managerName,
+            @RequestParam(required = false) BigDecimal minTotalAmount) {
+        return ApiResponse.success(
+                "XML 三表汇总查询成功",
+                xmlReportQueryService.listDepartmentOrderSummariesByXml(managerName, minTotalAmount)
         );
     }
 }

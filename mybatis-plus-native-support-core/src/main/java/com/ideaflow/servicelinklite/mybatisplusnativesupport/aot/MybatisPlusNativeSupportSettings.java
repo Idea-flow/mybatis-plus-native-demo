@@ -2,6 +2,7 @@ package com.ideaflow.servicelinklite.mybatisplusnativesupport.aot;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.core.type.AnnotationMetadata;
 import org.springframework.util.ClassUtils;
 
@@ -53,7 +54,10 @@ public class MybatisPlusNativeSupportSettings {
      * @return 解析后的模块配置
      */
     public static MybatisPlusNativeSupportSettings fromApplicationClass(Class<?> applicationClass) {
-        return new MybatisPlusNativeSupportSettings(applicationClass, resolveScanPackages(applicationClass, new String[0]));
+        return new MybatisPlusNativeSupportSettings(
+                applicationClass,
+                resolveScanPackages(applicationClass, extractMapperScanPackages(applicationClass))
+        );
     }
 
     /**
@@ -70,7 +74,7 @@ public class MybatisPlusNativeSupportSettings {
         );
         return new MybatisPlusNativeSupportSettings(
                 applicationClass,
-                resolveScanPackages(applicationClass, new String[0])
+                resolveScanPackages(applicationClass, extractMapperScanPackages(applicationClass))
         );
     }
 
@@ -163,6 +167,34 @@ public class MybatisPlusNativeSupportSettings {
         }
         packages.addAll(parseScanPackages(System.getProperty(SCAN_PACKAGES_PROPERTY)));
         return normalizeScanPackages(packages);
+    }
+
+    /**
+     * 从启动类上的标准 `@MapperScan` 配置中提取 Mapper 包路径。
+     * 这样业务项目即使把 Mapper 放在主包之外，只要仍然使用常规 `@MapperScan` 写法，
+     * starter 在 Native 构建期也能自动感知这些扩展包。
+     *
+     * @param applicationClass 启动类
+     * @return `@MapperScan` 中声明的包数组
+     */
+    private static String[] extractMapperScanPackages(Class<?> applicationClass) {
+        Set<String> mapperScanPackages = new LinkedHashSet<>();
+        for (MapperScan mapperScan : applicationClass.getAnnotationsByType(MapperScan.class)) {
+            for (String basePackage : mapperScan.basePackages()) {
+                if (basePackage != null && !basePackage.isBlank()) {
+                    mapperScanPackages.add(basePackage.trim());
+                }
+            }
+            for (String valuePackage : mapperScan.value()) {
+                if (valuePackage != null && !valuePackage.isBlank()) {
+                    mapperScanPackages.add(valuePackage.trim());
+                }
+            }
+            for (Class<?> basePackageClass : mapperScan.basePackageClasses()) {
+                mapperScanPackages.add(basePackageClass.getPackageName());
+            }
+        }
+        return mapperScanPackages.toArray(String[]::new);
     }
 
     /**

@@ -68,8 +68,8 @@ public interface UserService extends IService<User> {
     List<User> listUsersByEmptyWrapper();
 
     /**
-     * 执行分页查询。
-     * 当前 Native 场景下优先保证分页能力可用，内部实现会选择最稳定的条件构造方式。
+     * 使用标准 MyBatis-Plus 分页能力执行分页查询。
+     * 该方法用于验证 `page(Page, LambdaQueryWrapper)` 在 Native 模式下也能正常工作。
      *
      * @param current 当前页
      * @param size 每页条数

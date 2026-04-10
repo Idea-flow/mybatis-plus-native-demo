@@ -11,9 +11,12 @@ server:
   port: 20003
 
 mybatis-plus:
+  mapper-locations: classpath*:com/ideaflow/servicelinklite/mybatisplusnativeextension/report/mapper/*.xml
   configuration:
     map-underscore-to-camel-case: true
 
 demo:
   crud-smoke-test:
+    enabled: true
+  advanced-smoke-test:
     enabled: true

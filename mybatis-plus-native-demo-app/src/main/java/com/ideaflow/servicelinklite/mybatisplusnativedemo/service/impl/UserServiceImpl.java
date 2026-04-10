@@ -120,9 +120,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     /**
-     * 执行分页查询并返回包含总数和分页记录的结果对象。
-     * 当前 Native 场景下先复用 QueryWrapper 路径，
-     * 避免分页查询同时叠加 Lambda 提取与 Mapper 默认方法元数据的双重兼容问题。
+     * 使用标准 MyBatis-Plus `page(Page, LambdaQueryWrapper)` 执行分页查询。
+     * 这里直接验证分页插件、Lambda 列提取和单表分页查询在 Native 模式下的完整链路。
      *
      * @param current 当前页
      * @param size 每页条数
@@ -135,39 +134,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public Page<User> pageUsersByLambdaQuery(long current, long size, String nameKeyword, String emailKeyword, Integer minAge, Integer maxAge) {
         Page<User> page = Page.of(current, size);
-        QueryWrapper<User> countWrapper = buildUserQueryWrapper(nameKeyword, emailKeyword, minAge, maxAge);
-        long total = baseMapper.selectCount(countWrapper);
-
-        QueryWrapper<User> dataWrapper = buildUserQueryWrapper(nameKeyword, emailKeyword, minAge, maxAge);
-        long pageSize = Math.max(size, 1L);
-        long currentPage = Math.max(current, 1L);
-        long offset = (currentPage - 1) * pageSize;
-        dataWrapper.orderByDesc("id").last("LIMIT " + offset + "," + pageSize);
-
-        page.setCurrent(currentPage);
-        page.setSize(pageSize);
-        page.setTotal(total);
-        page.setRecords(baseMapper.selectList(dataWrapper));
-        return page;
-    }
-
-    /**
-     * 构建用户查询的公共 QueryWrapper。
-     * 这样列表、分页等稳定路径可以复用相同的过滤条件，避免多处重复拼接。
-     *
-     * @param nameKeyword 用户名关键字
-     * @param emailKeyword 邮箱关键字
-     * @param minAge 最小年龄
-     * @param maxAge 最大年龄
-     * @return 公共查询条件
-     */
-    private QueryWrapper<User> buildUserQueryWrapper(String nameKeyword, String emailKeyword, Integer minAge, Integer maxAge) {
-        QueryWrapper<User> wrapper = Wrappers.query();
-        wrapper.like(StringUtils.hasText(nameKeyword), "name", nameKeyword)
-                .like(StringUtils.hasText(emailKeyword), "email", emailKeyword)
-                .ge(minAge != null, "age", minAge)
-                .le(maxAge != null, "age", maxAge);
-        return wrapper;
+        LambdaQueryWrapper<User> wrapper = Wrappers.lambdaQuery(User.class)
+                .like(StringUtils.hasText(nameKeyword), UserLambdaColumnRegistry.name(), nameKeyword)
+                .like(StringUtils.hasText(emailKeyword), UserLambdaColumnRegistry.email(), emailKeyword)
+                .ge(minAge != null, UserLambdaColumnRegistry.age(), minAge)
+                .le(maxAge != null, UserLambdaColumnRegistry.age(), maxAge)
+                .orderByDesc(UserLambdaColumnRegistry.id());
+        return page(page, wrapper);
     }
 
     /**

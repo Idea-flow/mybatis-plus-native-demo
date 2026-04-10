@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ideaflow.servicelinklite.mybatisplusnativeextension.report.mapper.XmlReportQueryMapper">
+
+    <select id="selectUserOrderReportsByXml"
+            resultType="com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.UserOrderReportItem">
+        SELECT
+            o.id AS orderId,
+            o.order_no AS orderNo,
+            u.id AS userId,
+            u.name AS userName,
+            u.email AS email,
+            d.dept_name AS departmentName,
+            o.order_amount AS orderAmount,
+            o.order_status AS orderStatus,
+            o.remark AS remark,
+            o.create_time AS createTime
+        FROM mybatis_plus_native_test.biz_order o
+        INNER JOIN mybatis_plus_native_test.sys_user u ON u.id = o.user_id
+        LEFT JOIN mybatis_plus_native_test.sys_department d ON d.id = u.dept_id
+        <where>
+            <if test="departmentName != null and departmentName != ''">
+                d.dept_name LIKE CONCAT('%', #{departmentName}, '%')
+            </if>
+            <if test="orderStatus != null and orderStatus != ''">
+                AND o.order_status = #{orderStatus}
+            </if>
+            <if test="minAmount != null">
+                AND o.order_amount <![CDATA[ >= ]]> #{minAmount}
+            </if>
+        </where>
+        ORDER BY o.id DESC
+    </select>
+
+    <select id="selectDepartmentOrderSummariesByXml"
+            resultType="com.ideaflow.servicelinklite.mybatisplusnativedemo.dto.DepartmentOrderSummaryReportItem">
+        SELECT
+            d.id AS departmentId,
+            d.dept_code AS departmentCode,
+            d.dept_name AS departmentName,
+            d.manager_name AS managerName,
+            COUNT(DISTINCT u.id) AS userCount,
+            COUNT(o.id) AS orderCount,
+            SUM(CASE WHEN o.order_status = 'PAID' THEN 1 ELSE 0 END) AS paidOrderCount,
+            COALESCE(SUM(o.order_amount), 0) AS totalOrderAmount,
+            MAX(o.create_time) AS latestOrderTime
+        FROM mybatis_plus_native_test.sys_department d
+        LEFT JOIN mybatis_plus_native_test.sys_user u ON u.dept_id = d.id
+        LEFT JOIN mybatis_plus_native_test.biz_order o ON o.user_id = u.id
+        <where>
+            <if test="managerName != null and managerName != ''">
+                d.manager_name LIKE CONCAT('%', #{managerName}, '%')
+            </if>
+        </where>
+        GROUP BY d.id, d.dept_code, d.dept_name, d.manager_name
+        <if test="minTotalAmount != null">
+            HAVING COALESCE(SUM(o.order_amount), 0) <![CDATA[ >= ]]> #{minTotalAmount}
+        </if>
+        ORDER BY totalOrderAmount DESC, d.id ASC
+    </select>
+
+</mapper>

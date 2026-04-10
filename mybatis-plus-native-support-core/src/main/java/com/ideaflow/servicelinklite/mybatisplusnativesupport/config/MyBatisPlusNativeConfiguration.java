@@ -26,6 +26,7 @@ import com.baomidou.mybatisplus.core.override.MybatisMapperProxy;
 import com.baomidou.mybatisplus.core.override.MybatisMapperProxyFactory;
 import com.baomidou.mybatisplus.core.toolkit.LambdaUtils;
 import com.baomidou.mybatisplus.core.toolkit.MybatisUtils;
+import com.baomidou.mybatisplus.core.toolkit.PluginUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.support.ColumnCache;
 import com.baomidou.mybatisplus.core.toolkit.support.IdeaProxyLambdaMeta;
@@ -68,7 +69,11 @@ import org.apache.ibatis.logging.log4j2.Log4j2Impl;
 import org.apache.ibatis.logging.nologging.NoLoggingImpl;
 import org.apache.ibatis.logging.slf4j.Slf4jImpl;
 import org.apache.ibatis.logging.stdout.StdOutImpl;
+import org.apache.ibatis.mapping.BoundSql;
+import org.apache.ibatis.mapping.ParameterMapping;
 import org.apache.ibatis.reflection.TypeParameterResolver;
+import org.apache.ibatis.reflection.DefaultReflectorFactory;
+import org.apache.ibatis.reflection.MetaObject;
 import org.apache.ibatis.scripting.defaults.RawLanguageDriver;
 import org.apache.ibatis.scripting.xmltags.XMLLanguageDriver;
 import org.apache.ibatis.session.SqlSessionFactory;
@@ -170,6 +175,9 @@ public class MyBatisPlusNativeConfiguration {
                     MapperProxyMetadata.class,
                     MybatisMapperProxy.class,
                     MybatisMapperProxyFactory.class,
+                    PluginUtils.class,
+                    PluginUtils.MPBoundSql.class,
+                    PluginUtils.MPStatementHandler.class,
                     IPage.class,
                     Page.class,
                     PageDTO.class,
@@ -182,6 +190,10 @@ public class MyBatisPlusNativeConfiguration {
                     IDialect.class,
                     MySqlDialect.class,
                     DbType.class,
+                    BoundSql.class,
+                    ParameterMapping.class,
+                    MetaObject.class,
+                    DefaultReflectorFactory.class,
                     ArrayList.class,
                     HashMap.class,
                     TreeSet.class,
@@ -207,6 +219,9 @@ public class MyBatisPlusNativeConfiguration {
 
             Stream.of(
                     "db/.*\\.sql",
+                    "mapper/**/*.xml",
+                    "mappers/**/*.xml",
+                    "mybatis/**/*.xml",
                     "org/apache/ibatis/builder/xml/.*.dtd",
                     "org/apache/ibatis/builder/xml/.*.xsd"
             ).forEach(hints.resources()::registerPattern);
@@ -267,7 +282,10 @@ public class MyBatisPlusNativeConfiguration {
         private void registerMapperRuntimeHints(Class<?> mapperInterfaceType, RuntimeHints hints) {
             registerReflectionTypeIfNecessary(mapperInterfaceType, hints);
             hints.proxies().registerJdkProxy(mapperInterfaceType);
-            hints.resources().registerPattern(mapperInterfaceType.getName().replace('.', '/').concat(".xml"));
+            String mapperResourcePath = mapperInterfaceType.getName().replace('.', '/').concat(".xml");
+            String mapperPackagePath = mapperInterfaceType.getPackageName().replace('.', '/');
+            hints.resources().registerPattern(mapperResourcePath);
+            hints.resources().registerPattern(mapperPackagePath.concat("/*.xml"));
 
             Method[] methods = ReflectionUtils.getAllDeclaredMethods(mapperInterfaceType);
             for (Method method : methods) {

@@ -132,8 +132,8 @@ public class UserController {
     }
 
     /**
-     * 执行分页查询。
-     * 当前 Native 场景下控制器保持统一接口，但服务层会选择最稳定的分页实现方式。
+     * 执行标准 MyBatis-Plus 分页查询。
+     * 该接口用于验证 `page(Page, LambdaQueryWrapper)` 在 Native 模式下的可用性。
      *
      * @param current 当前页
      * @param size 每页条数

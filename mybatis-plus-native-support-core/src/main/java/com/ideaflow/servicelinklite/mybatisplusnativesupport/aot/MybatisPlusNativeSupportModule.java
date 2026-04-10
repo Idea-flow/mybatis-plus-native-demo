@@ -22,6 +22,7 @@ import com.baomidou.mybatisplus.core.metadata.OrderItem;
 import com.baomidou.mybatisplus.core.override.MybatisMapperProxy;
 import com.baomidou.mybatisplus.core.override.MybatisMapperProxyFactory;
 import com.baomidou.mybatisplus.core.toolkit.MybatisUtils;
+import com.baomidou.mybatisplus.core.toolkit.PluginUtils;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
@@ -46,6 +47,10 @@ import org.apache.ibatis.logging.log4j2.Log4j2Impl;
 import org.apache.ibatis.logging.nologging.NoLoggingImpl;
 import org.apache.ibatis.logging.slf4j.Slf4jImpl;
 import org.apache.ibatis.logging.stdout.StdOutImpl;
+import org.apache.ibatis.mapping.BoundSql;
+import org.apache.ibatis.mapping.ParameterMapping;
+import org.apache.ibatis.reflection.DefaultReflectorFactory;
+import org.apache.ibatis.reflection.MetaObject;
 import org.apache.ibatis.scripting.defaults.RawLanguageDriver;
 import org.apache.ibatis.scripting.xmltags.XMLLanguageDriver;
 import org.graalvm.nativeimage.hosted.RuntimeProxyCreation;
@@ -188,9 +193,16 @@ public class MybatisPlusNativeSupportModule {
                 NoLoggingImpl.class,
                 MybatisConfiguration.class,
                 MybatisUtils.class,
+                PluginUtils.class,
+                PluginUtils.MPBoundSql.class,
+                PluginUtils.MPStatementHandler.class,
                 MapperProxyMetadata.class,
                 MybatisMapperProxy.class,
                 MybatisMapperProxyFactory.class,
+                BoundSql.class,
+                ParameterMapping.class,
+                MetaObject.class,
+                DefaultReflectorFactory.class,
                 PerpetualCache.class,
                 FifoCache.class,
                 LruCache.class,
